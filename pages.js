@@ -20,7 +20,7 @@ function goalNow(g,d=today()){const a=g.per==='day'?d:g.per==='week'?monday(d):g
  for(const e of S.events)if(e.goal===g.id)for(const[k,v]of Object.entries(e.done||{}))if(k>=a&&k<=z)n+=v*(g.unit==='minutes'?+e.mins||0:1);return Math.round(n*10)/10}
 const goalCard=g=>{const n=goalNow(g),p=Math.min(100,n/g.target*100);return`<article class="w ${EV[g.c%6]||'sky'} goal"><button class="evt" data-a="goalx" data-v="${g.id}"><b dir="auto">${esc(g.title)}</b><small>${n} of ${g.target} ${esc(g.unit)} ${PER[g.per]}${g.by?', by '+nice(g.by):''}</small></button><div class="bar"><i style="width:${p}%"></i></div><button data-a="glog" data-v="${g.id}">${n>=g.target?IC.check+'Reached. Add more':IC.plus+'Add'}</button></article>`};
 const checkBox=()=>`<form class="w peach ci" data-f="ci"><h3>Tell me about your day or your plans</h3><textarea id="ci" dir="auto" maxlength="4000" placeholder="I finished the reading, only did half an hour of Turkish, and tomorrow at 10 I have a meeting" aria-label="Your day or your plans">${esc(draft.ci)}</textarea><p class="dim" id="ci-st" role="status"></p><div class="row">${micB('ci')}${inl()}<button class="dark" ${busy==='ci'?'disabled':''}>${busy==='ci'?'Reading…':'Arrange it'}</button></div>${draft.cierr?`<p class="alert">${esc(draft.cierr)}</p>`:''}</form>`;
-const head=(t,r='',s='')=>`<header><div><h1>${t}</h1>${s?`<p class="dim">${s}</p>`:''}</div><div class="row">${r}</div></header>`;
+let head=(t,r='',s='')=>`<header><div><h1>${t}</h1>${s?`<p class="dim">${s}</p>`:''}</div><div class="row">${r}</div></header>`;
 const empty=(t,b='')=>`<div class="empty"><p>${t}</p>${b}</div>`;
 
 /* ---------- navigation ---------- */
@@ -310,5 +310,3 @@ function remind(){if(!S.settings.rem||gate)return;const n=new Date(),d=iso(n),m=
  if(n.getHours()>=S.settings.eve)tell('eve'+today(),'How was your day? Tell me what you did, and what tomorrow looks like.')}
 setInterval(remind,30000);setTimeout(remind,6000);
 
-if(typeof claude==='undefined')self.claude={use:async()=>null};
-boot().then(()=>{if(WEB)firstTime()});
