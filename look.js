@@ -40,6 +40,3 @@ A.dn=v=>{look(v);render()};
 self.lookBar=()=>{const n=document.documentElement.dataset.theme==='dark';document.querySelector('meta[name=theme-color]')?.setAttribute('content',n?'#14201e':matchMedia('(max-width:760px)').matches?SKY[view]||'#f6f4ec':'#f6f4ec')};
 const render0=render;render=function(){render0();lookBar()};
 }
-
-if(typeof claude==='undefined')self.claude={use:async()=>null};
-boot().then(()=>{if(WEB)firstTime()});
