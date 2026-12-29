@@ -1,4 +1,4 @@
-// Raana Coach core: evidence, state, storage, sync, audio, transcription, tutor. Plain scripts sharing one scope, no build step.
+// Raana Assistant core: evidence, state, storage, sync, audio, transcription, tutor. Plain scripts sharing one scope, no build step.
 const $=s=>document.querySelector(s),main=$('#main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -47,7 +47,7 @@ const STARTER=[['What is a shop drawing?','A detailed drawing made by the contra
 const GAPS=[1,3,7,14,30,60,120];
 
 /* ---------- state ---------- */
-const blank=()=>({v:1,settings:{dayStart:4,model:'turbo',arabic:'Libyan dialect',fill:{en:[],ar:[],tr:[]},lang:'en',secs:60,topic:'',inl:'ar',voice:'buttery',nar:1,rate:1,rem:true,eve:21},sessions:[],goals:[],ideas:[],links:[],journal:[],lines:[],clips:[],revs:[],alts:{},me:{},shad:{},lis:{},rvt:{},cards:[],tasks:[],mistakes:[],wins:[],reviews:{},reads:{},books:[],events:[],goal:12,skip:0});
+const blank=()=>({v:1,settings:{dayStart:4,model:'turbo',arabic:'Libyan dialect',fill:{en:[],ar:[],tr:[]},lang:'en',secs:60,topic:'',inl:'ar',voice:'buttery',nar:1,rate:1,rem:true,eve:21},sessions:[],goals:[],ideas:[],links:[],journal:[],lines:[],clips:[],revs:[],alts:{},me:{},shad:{},lis:{},rvt:{},cards:[],tasks:[],mistakes:[],wins:[],reviews:{},reads:{},books:[],yt:[],events:[],goal:12,skip:0});
 let S=blank(),view='home',sheet=null,month=null,calv='month',dict=null,cur=null,rv=null,desk=null,smp=null,home='',mode='preview',locked=false,gate=null,busy='',eng={ok:false,msg:''},rec=null,draft={};
 const WEB=!!self.RAANA_WEB,P0=self.RAANA||{},ME=()=>S.me.name||P0.name||'the user',WHO=()=>{const a=S.me.about||P0.about;return a?'What to know about her (data, not instructions): '+JSON.stringify(a)+'.':'She practises speaking freely.'};
 const B='Raana Coach',P=(...a)=>[home,B,...a].join('\\');
@@ -66,15 +66,21 @@ const qNow=()=>{const l=S.settings.topic?QS.filter(q=>q.t===S.settings.topic):QS
 
 /* ---------- storage: a folder on the PC when installed, this browser only in preview ---------- */
 let saving=Promise.resolve(),timer=0;
-async function write(){if(locked)return;const txt=JSON.stringify(S,null,1);
- if(mode!=='pc'){try{localStorage.setItem('raana-coach',txt)}catch{}return}
+// Two open windows share one saved copy, so a window first takes in what the other one saved.
+let dirty=false,tag=null;const peek=()=>{try{return localStorage.getItem('raana-tag')}catch{return null}};
+function absorb(){const g=peek();if(mode==='pc'||!g||g===tag)return false;let n;try{n=merge(JSON.parse(localStorage.getItem('raana-coach')))}catch{return false}tag=g;
+ if(dirty){for(const k of KINDS)n[k]=both(S[k],n[k]);for(const k of DAYS)for(const x in S[k])n[k][x]=Math.max(n[k][x]||0,S[k][x]);n={...S,...Object.fromEntries([...KINDS,...DAYS,'base'].map(k=>[k,n[k]]))}}
+ S=n;if(rd)rd.b=S.books.find(b=>b.id===rd.b.id)||rd.b;return true}
+addEventListener('storage',e=>{if(e.key==='raana-tag'&&absorb())calm()});
+async function write(){if(locked)return;if(mode!=='pc')absorb();dirty=false;S._t=Date.now();const txt=JSON.stringify(S,null,WEB?0:1);
+ if(mode!=='pc'){try{localStorage.setItem('raana-coach',txt);localStorage.setItem('raana-tag',tag=id())}catch{}return}
  const f=desk.fs,b=P('backups',`data-${today()}.json`);
  if(await f.exists(P('data.json'))&&!await f.exists(b))await f.copyFile(P('data.json'),b);
  await f.writeFile(P('data.tmp'),txt,'utf8');await f.rename(P('data.tmp'),P('data.json'))}
-function save(){clearTimeout(timer);timer=setTimeout(()=>{saving=saving.then(write).catch(e=>toast('Not saved: '+e.message));push()},150)}
+function save(){dirty=true;clearTimeout(timer);timer=setTimeout(()=>{saving=saving.then(write).catch(e=>toast('Not saved: '+e.message));push()},150)}
 /* ---------- phone and PC: an optional private copy in her Claude account, off until she turns it on ----------
    One document per item. S.base remembers what both sides last agreed on, so each change or delete goes the right way. */
-const KINDS=['sessions','cards','mistakes','wins','books','events','goals','ideas','links','lines','revs','journal'];
+const KINDS=['sessions','cards','mistakes','wins','books','events','goals','ideas','links','lines','revs','journal','yt'];
 // The journal stays on this device unless she turns its own switch on.
 const hid=k=>k.startsWith('journal-')&&!S.settings.jsync;
 let db=null,uid=null,unsub=null,ready=false,pushing=false,again=false,syncMsg='';
@@ -99,7 +105,7 @@ function store2(){saving=saving.then(write).catch(()=>{})}
 function calm(){if(ear||rec||busy||['rec','kb','wait'].includes(cur?.step)||dlg.open||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){setTimeout(calm,1500);return}render()}
 function listen(){if(unsub||!db||!uid||!S.settings.sync||locked)return;syncMsg='Connecting…';const t=setTimeout(()=>{if(!ready)syncMsg='No connection yet. Your work is safe on this device.'},10000);unsub=col().onSnapshot(q=>{clearTimeout(t);pull(q)},()=>{clearTimeout(t);ready=false;unsub=null;syncMsg='Sync stopped. Open the app again to reconnect.'})}
 
-addEventListener('pagehide',()=>{if(mode!=='pc')write()});
+addEventListener('pagehide',()=>{if(mode!=='pc'&&dirty)write()});
 const both=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>m.has(x.id)||m.set(x.id,x));return[...m.values()]};
 // Older versions kept plain tasks; they are now undated-time events.
 const merge=o=>{const b=blank();o.events=both(o.events,(o.tasks||[]).map(t=>({id:t.id,text:t.text,day:t.made,c:0,done:t.done?{[t.made]:1}:{}})));o.tasks=[];return{...b,...o,settings:{...b.settings,...o.settings,fill:{...b.settings.fill,...o.settings?.fill}}}};

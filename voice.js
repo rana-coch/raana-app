@@ -1,4 +1,4 @@
-// Raana Coach voices: talking to it (ear), hearing it (say), the English narrator on the PC, and the reader.
+// Raana Assistant voices: talking to it (ear), hearing it (say), the English narrator on the PC, and the reader.
 
 /* ---------- ear: speak into any box ---------- */
 let ear=null;

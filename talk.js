@@ -157,7 +157,7 @@ dlg.addEventListener('close',()=>sheet=null);
 /* ---------- start ---------- */
 function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.roundRect(6,6,244,244,56);g.fill();[84,140,176,116,156,72].forEach((h,i)=>{g.fillStyle=PAL[[0,1,3,2,4,5][i]][0];g.beginPath();g.roundRect(42+i*30,128-h/2,22,h,8);g.fill()});return c.toDataURL('image/png')}
 function resume(){if(cur?.step==='look'&&!cur.url)loadSound()}
-async function boot(){claude.use('tts').then(t=>{if(t){tts=t;wireTts();calm()}}).catch(()=>{});let was=false;try{const t=localStorage.getItem('raana-coach');if(t)S=merge(JSON.parse(t));was=!!localStorage.getItem('raana-pc')}catch{}
+async function boot(){claude.use('tts').then(t=>{if(t){tts=t;wireTts();calm()}}).catch(()=>{});let was=false;try{const t=localStorage.getItem('raana-coach');if(t)S=merge(JSON.parse(t));tag=peek();was=!!localStorage.getItem('raana-pc')}catch{}
  try{desk=await claude.use('desktop')}catch{}
  if(desk?.fs){desk.app.dock.setIcon(icon()).catch(()=>{});let st='prompt';for(let i=0;i<8;i++){try{st=await desk.permissions.state('full-access')}catch{}if(st!=='unavailable')break;await new Promise(r=>setTimeout(r,400))}
   if(st==='granted'){try{await openFolder()}catch{gate=was?'ask':null}}else gate=was?(st==='denied'?'no':'ask'):null}
